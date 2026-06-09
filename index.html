@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="HomePass - 주택관리사(보) 1차 CBT 모의고사" />
+  <title>HomePass · 주택관리사(보) 1차 CBT</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',
+              400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',
+              800:'#3730a3',900:'#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Pretendard -->
+  <link rel="stylesheet" as="style" crossorigin
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+
+  <!-- 기출문제 데이터 (주택관리사(보) 공개기출, 자동 생성) -->
+  <script src="data/questions.js"></script>
+
+  <!-- =================== CSS =================== -->
+  <style>
+    html, body { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Pretendard Variable','Pretendard','Apple SD Gothic Neo',system-ui,sans-serif;
+      background: linear-gradient(180deg,#f8fafc 0%,#eef2f7 100%);
+      min-height: 100vh;
+    }
+    .fade-in { animation: fadeIn .25s ease-out both; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+    .opt-label { transition:all .15s ease; border:1.5px solid #e2e8f0; }
+    .opt-label:hover { border-color:#818cf8; background:#eef2ff; }
+    .opt-input:checked + .opt-label { border-color:#4f46e5; background:#e0e7ff; }
+    .opt-input:checked + .opt-label .opt-num { background:#4f46e5; color:#fff; border-color:#4f46e5; }
+    .opt-correct { border-color:#16a34a !important; background:#dcfce7 !important; }
+    .opt-wrong   { border-color:#dc2626 !important; background:#fee2e2 !important; }
+    .opt-correct .opt-num { background:#16a34a !important; color:#fff !important; border-color:#16a34a !important; }
+    .opt-wrong .opt-num   { background:#dc2626 !important; color:#fff !important; border-color:#dc2626 !important; }
+
+    .hover-card { transition: transform .15s ease, box-shadow .15s ease; }
+    .hover-card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -10px rgba(79,70,229,.35); }
+
+    .progress-track { background:#e2e8f0; }
+    .progress-bar   { background: linear-gradient(90deg,#818cf8,#4f46e5); transition: width .4s ease; }
+
+    .nav-cell {
+      aspect-ratio: 1/1; border-radius:8px; font-weight:700; font-size:.78rem;
+      display:flex; align-items:center; justify-content:center; border:1.5px solid transparent;
+      transition: all .12s ease; user-select:none;
+    }
+    .nav-blank    { background:#f1f5f9; color:#64748b; }
+    .nav-answered { background:#dbeafe; color:#1e40af; }
+    .nav-flagged  { background:#fef3c7; color:#92400e; box-shadow: inset 0 0 0 1.5px #f59e0b; }
+    .nav-current  { outline: 2.5px solid #4f46e5; outline-offset: 2px; }
+
+    .timer-pill {
+      font-variant-numeric: tabular-nums;
+      background:#0f172a; color:#f1f5f9;
+    }
+    .timer-warn { background:#dc2626 !important; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+    details > summary { list-style:none; cursor:pointer; }
+    details > summary::-webkit-details-marker { display:none; }
+    details[open] .acc-arrow { transform: rotate(180deg); }
+    .acc-arrow { transition: transform .2s ease; }
+
+    ::-webkit-scrollbar { width:8px; height:8px; }
+    ::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:8px; }
+    ::-webkit-scrollbar-thumb:hover { background:#94a3b8; }
+
+    .formula {
+      font-family: 'Cambria Math','Times New Roman',serif;
+      font-style: italic; background:#f8fafc;
+      padding: 2px 8px; border-radius: 6px; border:1px solid #e2e8f0;
+      display:inline-block; margin: 2px 0;
+    }
+
+    .q-timer {
+      font-variant-numeric: tabular-nums;
+      background:#1e293b; color:#f1f5f9;
+    }
+    .q-timer.qt-warn { background:#dc2626; }
+
+    #countdown-overlay {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(20px, env(safe-area-inset-bottom));
+      pointer-events: none; z-index: 60;
+      display: none;
+    }
+    #countdown-overlay.active { display: block; }
+    #countdown-overlay .num {
+      font-size: clamp(64px, 14vw, 112px);
+      font-weight: 900;
+      color: rgba(220, 38, 38, .92);
+      text-shadow:
+        0 0 2px #fff,
+        0 0 8px rgba(255,255,255,.9),
+        0 6px 18px rgba(220,38,38,.45);
+      font-variant-numeric: tabular-nums;
+      animation: cd-pop .55s ease-out;
+      line-height: 1;
+      padding: 4px 14px;
+      background: rgba(255,255,255,.55);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border-radius: 18px;
+      border: 2px solid rgba(220,38,38,.55);
+    }
+    @keyframes cd-pop {
+      0%   { transform: scale(.7); opacity: 0; }
+      50%  { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: .98; }
+    }
+
+    body.countdown-active::before {
+      content:''; position: fixed; inset: 0; pointer-events:none; z-index: 50;
+      box-shadow: inset 0 0 0 6px rgba(220, 38, 38, .85),
+                  inset 0 0 60px 6px rgba(220, 38, 38, .35);
+      animation: edge-pulse 1s ease-in-out infinite;
+    }
+    @keyframes edge-pulse {
+      0%, 100% { opacity: .55; }
+      50%      { opacity: 1; }
+    }
+    body.countdown-critical::before {
+      box-shadow: inset 0 0 0 10px rgba(220, 38, 38, 1),
+                  inset 0 0 100px 10px rgba(220, 38, 38, .55);
+      animation-duration: .55s;
+    }
+    body.countdown-critical #countdown-overlay .num {
+      color: rgba(220, 38, 38, 1);
+    }
+  </style>
+</head>
+
+<body class="text-slate-800">
+
+  <!-- =================== Header =================== -->
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <button id="btn-home" class="flex items-center gap-2 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-400 to-brand-700 grid place-items-center shadow-md">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" class="w-5 h-5">
+            <path d="M12 3 2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/>
+          </svg>
+        </div>
+        <div class="text-left">
+          <div class="text-base font-bold tracking-tight text-slate-900 group-hover:text-brand-600">HomePass</div>
+          <div class="text-[11px] text-slate-500 -mt-0.5">주택관리사(보) 1차 CBT</div>
+        </div>
+      </button>
+      <div class="flex items-center gap-2">
+        <button id="btn-notes" class="px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 font-semibold">
+          핵심정리
+        </button>
+        <button id="btn-wrong" class="px-3 py-1.5 text-xs sm:text-sm rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 font-semibold">
+          오답노트 <span id="wrong-count" class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px]">0</span>
+        </button>
+        <button id="btn-reset" class="px-2.5 py-1.5 text-xs sm:text-sm rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold">
+          초기화
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="max-w-3xl mx-auto px-4 pt-5 pb-24"></main>
+
+  <!-- 초읽기 오버레이 -->
+  <div id="countdown-overlay" aria-hidden="true">
+    <div class="num" id="countdown-num">--</div>
+  </div>
+
+  <footer class="max-w-3xl mx-auto px-4 pb-6 text-center text-xs text-slate-400">
+    © HomePass · 학습용 (실제 시험 문제와 다를 수 있습니다) · CBT 시뮬레이션
+  </footer>
+
+  <!-- =================== JavaScript =================== -->
+  <script>
+  /* ============================================================
+   *  [0] 시험 사양 (주택관리사(보) 1차)
+   *      과목: 1=회계원리, 2=공동주택시설개론, 3=민법
+   *      과목 범위: Q1-40 / Q41-80 / Q81-120 (총 120문항)
+   *      시험시간: 100분 (6000초) — 평균 50초/문항
+   * ============================================================ */
+  const EXAM_SPEC = {
+    ROUND_SIZE: 120,
+    ROUND_DURATION_SEC: 100 * 60,
+    QSEC: 50,                            // 문항당 초읽기 모드 기준시간
+    COUNTDOWN_OPTIONS: [5, 10, 20, 30, 40],
+    PASS_SCORE: 60,
+  };
+  const SUBJECTS = {
+    1: { short:'민법',             long:'민법' },
+    2: { short:'회계원리',         long:'회계원리' },
+    3: { short:'시설개론',         long:'공동주택시설개론' },
+  };
+
+  /* ============================================================
+   *  [2] 핵심 학습 정리 (Notes)
+   * ============================================================ */
+  const STUDY_NOTES = {
+    2: {
+      title: "2과목 · 회계원리 핵심 정리",
+      color: "from-sky-500 to-sky-700",
+      topics: [
+        { h:"회계의 기본 등식",
+          body:`<p><b>자산 = 부채 + 자본</b> (재무상태표 등식)</p>
+          <p><b>수익 − 비용 = 순이익</b> (손익계산서 등식)</p>
+          <p>거래의 8요소: 자산↑/↓, 부채↑/↓, 자본↑/↓, 수익발생, 비용발생</p>` },
+        { h:"분개와 전기",
+          body:`<p><b>분개</b>: 거래를 차변/대변으로 나누어 기록</p>
+          <p><b>차변(왼쪽)</b>: 자산↑, 부채↓, 자본↓, 비용 발생</p>
+          <p><b>대변(오른쪽)</b>: 자산↓, 부채↑, 자본↑, 수익 발생</p>
+          <p>전기: 분개장 → 총계정원장</p>` },
+        { h:"재무제표 5종",
+          body:`<p>① 재무상태표(B/S) · ② 손익계산서(I/S) · ③ 자본변동표</p>
+          <p>④ 현금흐름표(CF) · ⑤ 주석</p>
+          <p>재무상태표: 일정시점의 자산·부채·자본. 손익계산서: 일정기간의 경영성과.</p>` },
+        { h:"결산 절차",
+          body:`<p>① 시산표 작성 → ② 결산정리분개 → ③ 수정후시산표</p>
+          <p>④ 손익계산서/재무상태표 작성 → ⑤ 장부 마감</p>
+          <p><b>결산정리</b>: 감가상각, 대손, 미수수익, 미지급비용, 선급비용, 선수수익</p>` },
+        { h:"감가상각 (정액법)",
+          body:`<p>감가상각비 = <span class="formula">(취득원가 − 잔존가치) / 내용연수</span></p>
+          <p>분개: (차) 감가상각비 ×× / (대) 감가상각누계액 ××</p>
+          <p>장부가액 = 취득원가 − 감가상각누계액</p>` },
+        { h:"재고자산 단가결정",
+          body:`<p><b>선입선출(FIFO)</b>: 먼저 입고 → 먼저 출고 가정. 인플레 시 매출원가↓, 이익↑</p>
+          <p><b>후입선출(LIFO)</b>: K-IFRS에서는 사용 불가</p>
+          <p><b>평균법(이동/총)</b>: 평균단가 산정</p>` },
+        { h:"대손회계 (충당금설정법)",
+          body:`<p>설정: (차) 대손상각비 / (대) 대손충당금</p>
+          <p>회수불능: (차) 대손충당금 / (대) 매출채권 (충당금 부족 시 대손상각비)</p>
+          <p>대손추정액 = 매출채권 × 추정율 → 추가설정액 = 추정액 − 잔액</p>` },
+      ]
+    },
+    3: {
+      title: "3과목 · 공동주택시설개론 핵심 정리",
+      color: "from-emerald-500 to-emerald-700",
+      topics: [
+        { h:"건축구조 — 주요 부재",
+          body:`<p><b>기초</b>: 직접기초(독립/연속/온통) · 말뚝기초(마찰말뚝/지지말뚝)</p>
+          <p><b>벽체</b>: 내력벽(하중 지지) / 비내력벽(칸막이)</p>
+          <p><b>슬래브</b>: 1방향/2방향 — 단변/장변비 ≥2 → 1방향</p>` },
+        { h:"콘크리트 구조 핵심",
+          body:`<p>설계기준압축강도 fck — 표준양생 28일 강도 기준</p>
+          <p>철근 피복두께: 외부 노출·습기 多 → 두껍게. 보통 옥내 보 40mm 등</p>
+          <p>크리프(creep)·건조수축 → 장기처짐 원인</p>` },
+        { h:"급수 설비",
+          body:`<p>방식: ① 수도직결 ② 고가수조 ③ 압력탱크 ④ <b>부스터펌프(가압직송)</b></p>
+          <p>수질오염 방지: <b>크로스커넥션 금지</b>, 토수구공간 확보</p>
+          <p>급수관 유속: 보통 2 m/s 이하 (소음·수격 방지)</p>` },
+        { h:"배수·통기 설비",
+          body:`<p>트랩의 봉수: 50~100mm. <b>봉수 파괴 원인</b>: 자기사이펀, 유도사이펀, 분출(역압), 모세관, 증발, 운동량</p>
+          <p>통기관: 봉수 보호 + 배수원활. 신정통기·각개통기·결합통기</p>
+          <p>이중트랩 금지(배수 막힘)</p>` },
+        { h:"전기 설비",
+          body:`<p>저압 구분(KEC): DC 1.5kV / AC 1kV 이하</p>
+          <p>접지: 보호접지(감전 방지), 계통접지, 피뢰접지</p>
+          <p>누전차단기(ELB): 인체보호용 <b>30mA / 0.03초 이내</b></p>` },
+        { h:"소방 설비",
+          body:`<p><b>스프링클러</b>: 습식·건식·준비작동식·일제살수식</p>
+          <p>옥내소화전 방수압 0.17 MPa 이상, 방수량 130 L/min 이상</p>
+          <p>제연·배연 — 계단실 가압, 부속실 가압 방식</p>` },
+        { h:"단열·결로·환기",
+          body:`<p>결로 원인: 실내 다습 + 표면온도가 노점 이하 → <b>단열·환기</b>로 방지</p>
+          <p>외단열이 내단열보다 결로 방지에 유리</p>
+          <p>공동주택 24시간 환기: 시간당 0.5회 이상(법령)</p>` },
+        { h:"승강기·운반설비",
+          body:`<p>승객용·화물용·비상용 구분</p>
+          <p>비상용 승강기: 16층 이상 또는 31m 초과 건축물 설치(피난·소방)</p>
+          <p>검사: 설치검사, 정기검사(연 1회), 수시검사</p>` },
+      ]
+    },
+    1: {
+      title: "1과목 · 민법 핵심 정리",
+      color: "from-amber-500 to-orange-600",
+      topics: [
+        { h:"민법의 기본원리",
+          body:`<p>① 사적자치(계약자유) ② 소유권절대 ③ 과실책임</p>
+          <p>수정원리: 공공복리, 신의성실, 권리남용 금지, 무과실책임 확대</p>` },
+        { h:"권리능력·행위능력",
+          body:`<p><b>권리능력</b>: 자연인은 출생~사망까지. 태아는 개별규정(상속·불법행위) 한정 인정</p>
+          <p><b>행위능력</b> 제한: 미성년자/피한정후견인/피성년후견인</p>
+          <p>미성년자: 법정대리인 동의 없는 법률행위 → 취소 가능 (단순권리 취득 등은 제외)</p>` },
+        { h:"법률행위의 요소",
+          body:`<p>성립요건: 당사자·목적·의사표시</p>
+          <p>효력요건: 당사자의 능력, 목적의 적법·가능·확정·사회적 타당, 의사와 표시의 일치</p>
+          <p><b>반사회질서</b>(§103) / <b>불공정행위</b>(§104) → 무효</p>` },
+        { h:"의사표시 흠결·하자",
+          body:`<p>비진의표시(§107): 원칙 유효 / 상대방 알았/알 수 있었 → 무효</p>
+          <p>통정허위표시(§108): 무효, 선의의 제3자에게 대항 불가</p>
+          <p>착오(§109)·사기·강박(§110): <b>취소</b> 가능</p>` },
+        { h:"대리",
+          body:`<p>현명주의: 본인 위해 의사표시 표시(상행위는 비현명 허용)</p>
+          <p>무권대리: 본인 추인 시 유효. 표현대리(§125·126·129) 보호</p>
+          <p>복대리: 임의대리는 본인 승낙·부득이 사유 / 법정대리는 자유선임</p>` },
+        { h:"무효와 취소",
+          body:`<p><b>무효</b>: 처음부터 효력 없음. 추인은 새로운 행위로 간주</p>
+          <p><b>취소</b>: 일단 유효 → 취소권자 의사로 소급 무효. 단기소멸시효(추인후 3년/법률행위시 10년)</p>` },
+        { h:"기간·소멸시효",
+          body:`<p>기간: 초일불산입 원칙. 연·월은 역(曆)에 따라.</p>
+          <p>일반채권 소멸시효 <b>10년</b>, 상사채권 5년, 단기 1·3·5년</p>
+          <p>소유권은 시효로 소멸하지 않음(점유취득시효 20년·등기부취득시효 10년)</p>` },
+        { h:"물권 — 점유·소유",
+          body:`<p>물권법정주의(§185): 법률·관습법 외 창설 불가</p>
+          <p>점유보호: 점유물반환청구권(§204) — 침탈 1년 이내</p>
+          <p>소유권 취득: 무주물선점, 유실물습득(6개월), 매장물발견, 부합·혼화·가공</p>` },
+        { h:"용익물권·담보물권",
+          body:`<p><b>지상권·지역권·전세권</b> = 용익물권</p>
+          <p><b>유치권·질권·저당권</b> = 담보물권 (피담보채권 부종성·수반성)</p>
+          <p>저당권: 등기로 성립, 우선변제권, 추급력 인정 (점유 불요)</p>` },
+        { h:"채권 — 채무불이행·손해배상",
+          body:`<p>채무불이행: 이행지체, 이행불능, 불완전이행</p>
+          <p>손해배상 범위: 통상손해 + 특별손해(예견가능성)</p>
+          <p>금전채무 지연배상: 법정이율(연 5%) — 약정이율 우선</p>` },
+      ]
+    },
+  };
+
+  /* ============================================================
+   *  [3] 상태 관리 + LocalStorage
+   * ============================================================ */
+  const STORAGE_KEY = 'homepass_cbt_v1';
+  const defaultState = {
+    rounds: {},
+    wrongIds: [],
+    activeRound: null
+  };
+  let state = loadState();
+
+  function loadState(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(defaultState);
+      return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+    } catch { return structuredClone(defaultState); }
+  }
+  function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function toggleWrong(id, force){
+    const i = state.wrongIds.indexOf(id);
+    if (force === true && i<0) state.wrongIds.push(id);
+    else if (force === false && i>=0) state.wrongIds.splice(i,1);
+    else if (force === undefined) {
+      if (i>=0) state.wrongIds.splice(i,1);
+      else state.wrongIds.push(id);
+    }
+    saveState();
+  }
+
+  /* ============================================================
+   *  [4] 시드 셔플
+   * ============================================================ */
+  function mulberry32(seed){
+    return function(){
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function seededShuffle(arr, seed){
+    const rng = mulberry32(seed);
+    const a = arr.slice();
+    for (let i=a.length-1; i>0; i--){
+      const j = Math.floor(rng()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  /* ============================================================
+   *  [4-B] 외부 데이터(공개기출) + 통합 시험지 빌더
+   * ============================================================ */
+  const EXAM_QS  = Array.isArray(window.EXAM_QUESTIONS) ? window.EXAM_QUESTIONS : [];
+  const EXAM_SES = Array.isArray(window.EXAM_SESSIONS)  ? window.EXAM_SESSIONS  : [];
+  const EXAM_BY_ID = new Map(EXAM_QS.map(q => [q.id, q]));
+  const POOL_LEVEL = {
+    beginner:     EXAM_QS.filter(q => q.level === 'beginner'),
+    intermediate: EXAM_QS.filter(q => q.level === 'intermediate'),
+    advanced:     EXAM_QS.filter(q => q.level === 'advanced'),
+  };
+  const POOL_CODE = (() => {
+    const m = new Map();
+    EXAM_QS.forEach(q => {
+      if (!m.has(q.code)) m.set(q.code, []);
+      m.get(q.code).push(q);
+    });
+    for (const arr of m.values()) arr.sort((a,b) => a.qNum - b.qNum);
+    return m;
+  })();
+
+  // 회차 키: diff → "diff:beginner:1", year → "year:20231015"
+  function viewKey(v){
+    if (v.mode === 'diff') return `diff:${v.level}:${v.round}`;
+    if (v.mode === 'year') return `year:${v.code}`;
+    return null;
+  }
+  function getRound(v){ return state.rounds[viewKey(v)]; }
+  function delRound(v){ delete state.rounds[viewKey(v)]; saveState(); }
+  function findQ(id){ return EXAM_BY_ID.get(id); }
+  function pureView(v){
+    if (!v) return null;
+    if (v.mode === 'diff') return {mode:'diff', level:v.level, round:v.round};
+    if (v.mode === 'year') return {mode:'year', code:v.code};
+    return null;
+  }
+  function countInProgress(prefix){
+    let n = 0;
+    for (const [k, r] of Object.entries(state.rounds)){
+      if (k.startsWith(prefix) && r && !r.finished) n++;
+    }
+    return n;
+  }
+
+  function viewLabel(v){
+    if (v.mode === 'diff'){
+      const d = DIFFICULTIES.find(x => x.key === v.level);
+      return `${d ? d.label : v.level} · 제 ${v.round} 회`;
+    }
+    if (v.mode === 'year'){
+      const s = EXAM_SES.find(x => x.code === v.code);
+      return s ? s.label : v.code;
+    }
+    return '회차';
+  }
+  function viewBack(v){
+    if (v.mode === 'diff') return {name:'diffHome', level:v.level};
+    if (v.mode === 'year') return {name:'yearHome'};
+    return {name:'home'};
+  }
+
+  // 난이도 라운드: 같은 level pool에서 ROUND_SIZE개 추출
+  function buildDiffRound(level, round){
+    const pool = POOL_LEVEL[level] || [];
+    if (pool.length === 0) return [];
+    const N = EXAM_SPEC.ROUND_SIZE;
+    const seedBase = round * 7919 + 13;
+    let p = seededShuffle(pool, seedBase);
+    while (p.length < N) p = p.concat(seededShuffle(pool, seedBase + p.length + 1));
+    return p.slice(0, N).map(q => q.id);
+  }
+  // 회차 라운드: 해당 회차의 모든 문항 (qNum 순서)
+  function buildYearRound(code){
+    const pool = POOL_CODE.get(code) || [];
+    return pool.map(q => q.id);
+  }
+  function buildExam(view){
+    if (view.mode === 'diff') return buildDiffRound(view.level, view.round);
+    if (view.mode === 'year') return buildYearRound(view.code);
+    return [];
+  }
+
+  /* ============================================================
+   *  [5] 유틸
+   * ============================================================ */
+  const $app = document.getElementById('app');
+  const subjectShort = Object.fromEntries(
+    Object.entries(SUBJECTS).map(([k,v]) => [k, v.short])
+  );
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function fmtTime(sec){
+    sec = Math.max(0, Math.floor(sec));
+    const m = String(Math.floor(sec/60)).padStart(2,'0');
+    const s = String(sec%60).padStart(2,'0');
+    return `${m}:${s}`;
+  }
+  function updateWrongBadge(){
+    document.getElementById('wrong-count').textContent = state.wrongIds.length;
+  }
+
+  /* ============================================================
+   *  [5-B] 난이도 메타
+   * ============================================================ */
+  const DIFFICULTIES = [
+    { key:'beginner',     label:'초급', desc:'기본 개념 · 암기형',
+      dotClass:'bg-emerald-500', textClass:'text-emerald-600' },
+    { key:'intermediate', label:'중급', desc:'응용 · 사례형',
+      dotClass:'bg-amber-500',   textClass:'text-amber-600' },
+    { key:'advanced',     label:'고급', desc:'기출 변형 · 심화',
+      dotClass:'bg-rose-500',    textClass:'text-rose-600' },
+  ];
+
+  /* ============================================================
+   *  [6] 라우팅
+   * ============================================================ */
+  let currentView = { name:'home' };
+  let timerHandle = null;
+  function navigate(v){
+    if (timerHandle){ clearInterval(timerHandle); timerHandle = null; }
+    currentView = v;
+    render();
+  }
+  function render(){
+    updateWrongBadge();
+    if (currentView.name !== 'exam') deactivateCountdown();
+    switch(currentView.name){
+      case 'home':     return renderHome();
+      case 'setup':    return renderSetup(currentView);
+      case 'exam':     return renderExam(currentView);
+      case 'result':   return renderResult(currentView);
+      case 'notes':    return renderNotesList();
+      case 'note':     return renderNoteDetail(currentView.subject);
+      case 'wrong':    return renderWrongNote();
+      case 'diffHome': return renderDiffHome(currentView.level);
+      case 'yearHome': return renderYearHome();
+      default:         return renderHome();
+    }
+  }
+
+  /* ============================================================
+   *  [7] 홈 - 6개 메뉴
+   * ============================================================ */
+  function renderHome(){
+    const wrongN = state.wrongIds.length;
+    const ipBeg  = countInProgress('diff:beginner:');
+    const ipInt  = countInProgress('diff:intermediate:');
+    const ipAdv  = countInProgress('diff:advanced:');
+    const ipYear = countInProgress('year:');
+    const yearMenuDesc = EXAM_SES.length
+      ? `공개기출 ${EXAM_SES.length}회`
+      : '공개기출 (데이터 준비 중)';
+    const MENUS = [
+      { id:'menu-beginner',     target:{name:'diffHome', level:'beginner'},     icon:'🟢', title:'초급',
+        desc:'기본 개념 · 암기형',     grad:'from-emerald-500 to-emerald-700', badge: ipBeg },
+      { id:'menu-intermediate', target:{name:'diffHome', level:'intermediate'}, icon:'🟡', title:'중급',
+        desc:'응용 · 사례형',          grad:'from-amber-500 to-orange-600',    badge: ipInt },
+      { id:'menu-advanced',     target:{name:'diffHome', level:'advanced'},     icon:'🔴', title:'고급',
+        desc:'기출 변형 · 심화',         grad:'from-rose-500 to-pink-600',      badge: ipAdv },
+      { id:'menu-year',         target:{name:'yearHome'},                       icon:'📅', title:'연도별 기출',
+        desc:yearMenuDesc,             grad:'from-indigo-500 to-violet-600',   badge: ipYear },
+      { id:'menu-notes',        target:{name:'notes'},                          icon:'📚', title:'과목별 핵심정리',
+        desc:'1·2·3과목 핵심 노트',     grad:'from-sky-500 to-cyan-600',        badge: 0 },
+      { id:'menu-wrong',        target:{name:'wrong'},                          icon:'⭐', title:`오답노트${wrongN?` (${wrongN})`:''}`,
+        desc:'틀린 문제만 모아 복습',   grad:'from-slate-700 to-slate-900',     badge: 0 },
+    ];
+
+    const dataNotice = EXAM_QS.length === 0 ? `
+      <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+        ⚠️ 기출문제 데이터가 비어 있습니다. <b>주택관리사(보) 자격시험문제</b> 폴더에 해설집 PDF를 넣고 <code class="bg-amber-100 px-1 rounded">scripts/bulk_parse.py</code> → <code class="bg-amber-100 px-1 rounded">classify_difficulty.py</code> → <code class="bg-amber-100 px-1 rounded">build_data_js.py</code>를 순서대로 실행하세요.
+      </div>` : '';
+
+    $app.innerHTML = `
+      <section class="fade-in">
+        <div class="mb-5 px-1">
+          <h1 class="text-2xl font-extrabold text-slate-900">HomePass</h1>
+          <p class="text-xs text-slate-500 mt-0.5">주택관리사(보) 1차 CBT · 학습 메뉴를 선택하세요</p>
+        </div>
+
+        ${dataNotice}
+
+        <div class="grid grid-cols-2 gap-3">
+          ${MENUS.map(m=>`
+            <button id="${m.id}" class="relative hover-card p-5 rounded-2xl bg-gradient-to-br ${m.grad} text-white text-left shadow min-h-[120px] flex flex-col justify-between">
+              ${m.badge ? `<span class="absolute top-2 right-2 inline-flex items-center gap-1 text-[10px] bg-white/25 backdrop-blur px-2 py-0.5 rounded-full font-bold">
+                <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                응시중 ${m.badge}
+              </span>` : ''}
+              <div class="text-3xl">${m.icon}</div>
+              <div>
+                <div class="text-base font-bold leading-tight">${m.title}</div>
+                <div class="text-[11px] opacity-80 mt-1 leading-snug">${m.desc}</div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      </section>
+    `;
+
+    MENUS.forEach(m=>{
+      const el = document.getElementById(m.id);
+      if (el) el.onclick = ()=>navigate(m.target);
+    });
+  }
+
+  /* ============================================================
+   *  [7-C] 난이도별 학습 홈
+   * ============================================================ */
+  function renderDiffHome(level){
+    const d = DIFFICULTIES.find(x=>x.key===level) || DIFFICULTIES[0];
+    const poolSize = (POOL_LEVEL[level] || []).length;
+    const N = EXAM_SPEC.ROUND_SIZE;
+    const mins = Math.round(EXAM_SPEC.ROUND_DURATION_SEC/60);
+    const empty = poolSize === 0;
+    $app.innerHTML = `
+      <section class="fade-in">
+        <button id="dh-back" class="text-sm text-brand-600 mb-3">← 메인 메뉴</button>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full ${d.dotClass}"></span>
+            <h2 class="text-xl font-bold text-slate-900">${d.label}</h2>
+            <span class="text-[11px] text-slate-400">· ${d.desc}</span>
+          </div>
+          <p class="text-sm text-slate-500 mt-2">
+            <b>10회 × ${N}문항</b> · 회차당 ${mins}분.
+          </p>
+          <p class="text-[11px] ${empty?'text-rose-600':'text-slate-500'} mt-1">
+            문제 풀(pool): <b class="${d.textClass}">${poolSize}</b>문항
+            ${empty ? ' — 기출 데이터 미입력' : ' (자동 분류)'}
+          </p>
+        </div>
+
+        ${empty ? `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
+            기출 데이터가 없습니다.<br>PDF 해설집을 넣고 파이프라인을 실행하세요.
+          </div>` : `
+        <div class="grid grid-cols-2 gap-3">
+          ${Array.from({length:10},(_,i)=>{
+            const round = i+1;
+            const key = `diff:${level}:${round}`;
+            const rec = state.rounds[key];
+            const finished = rec && rec.finished;
+            const inProgress = rec && !rec.finished;
+            const statusBadge = finished
+              ? `<span class="text-[10px] px-2 py-0.5 rounded-full ${rec.passed?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'} font-bold">${rec.score}점</span>`
+              : inProgress
+              ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold">응시중</span>`
+              : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold">미응시</span>`;
+            const action = finished ? '결과 보기' : inProgress ? '이어 풀기' : '응시 시작';
+            return `
+              <button data-diff-round="${round}" class="hover-card text-left bg-white border border-slate-200 rounded-2xl p-4">
+                <div class="flex items-center justify-between">
+                  <div class="text-xs font-bold ${d.textClass}">${d.label} · 제 ${round} 회</div>
+                  ${statusBadge}
+                </div>
+                <div class="mt-2 text-base font-bold text-slate-900">${action}</div>
+                <div class="text-[11px] text-slate-400">${N}문항 / ${mins}분</div>
+              </button>`;
+          }).join('')}
+        </div>`}
+      </section>
+    `;
+    document.getElementById('dh-back').onclick = ()=>navigate({name:'home'});
+    $app.querySelectorAll('[data-diff-round]').forEach(b=>{
+      b.onclick = ()=>{
+        const round = Number(b.dataset.diffRound);
+        const view = {mode:'diff', level, round};
+        const rec = getRound(view);
+        if (rec && rec.finished) navigate({name:'result', ...view});
+        else if (rec) navigate({name:'exam', ...view});
+        else navigate({name:'setup', ...view});
+      };
+    });
+  }
+
+  /* ============================================================
+   *  [7-D] 년도별 기출 홈
+   * ============================================================ */
+  function renderYearHome(){
+    const byYear = new Map();
+    EXAM_SES.forEach(s => {
+      if (!byYear.has(s.year)) byYear.set(s.year, []);
+      byYear.get(s.year).push(s);
+    });
+    const years = [...byYear.keys()].sort((a,b)=>b-a);
+    years.forEach(y => byYear.get(y).sort((a,b)=>b.code.localeCompare(a.code)));
+    const mins = Math.round(EXAM_SPEC.ROUND_DURATION_SEC/60);
+    const empty = EXAM_SES.length === 0;
+
+    $app.innerHTML = `
+      <section class="fade-in">
+        <button id="yh-back" class="text-sm text-brand-600 mb-3">← 메인 메뉴</button>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-4">
+          <h2 class="text-xl font-bold text-slate-900">📅 년도별 기출 풀이</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            <b>${EXAM_SES.length}개 회차</b> · 주택관리사(보) 1차 공개기출. 회차당 최대 ${EXAM_SPEC.ROUND_SIZE}문항 / ${mins}분.
+          </p>
+        </div>
+
+        ${empty ? `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
+            기출 데이터가 없습니다.<br>해설집 PDF를 넣고 파이프라인을 실행하세요.
+          </div>` :
+        years.map(y => `
+          <h3 class="text-sm font-semibold text-slate-700 mt-4 mb-2 px-1">${y}년 (${byYear.get(y).length}회)</h3>
+          <div class="grid grid-cols-2 gap-3">
+            ${byYear.get(y).map(s => {
+              const key = `year:${s.code}`;
+              const rec = state.rounds[key];
+              const finished = rec && rec.finished;
+              const inProgress = rec && !rec.finished;
+              const statusBadge = finished
+                ? `<span class="text-[10px] px-2 py-0.5 rounded-full ${rec.passed?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'} font-bold">${rec.score}점</span>`
+                : inProgress
+                ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold">응시중</span>`
+                : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold">미응시</span>`;
+              const action = finished ? '결과 보기' : inProgress ? '이어 풀기' : '응시 시작';
+              return `
+                <button data-year-code="${s.code}" class="hover-card text-left bg-white border border-slate-200 rounded-2xl p-4">
+                  <div class="flex items-center justify-between">
+                    <div class="text-xs font-bold text-brand-600">${s.label}</div>
+                    ${statusBadge}
+                  </div>
+                  <div class="mt-2 text-base font-bold text-slate-900">${action}</div>
+                  <div class="text-[11px] text-slate-400">${s.qCount}문항 / ${mins}분</div>
+                </button>`;
+            }).join('')}
+          </div>
+        `).join('')}
+      </section>
+    `;
+    document.getElementById('yh-back').onclick = ()=>navigate({name:'home'});
+    $app.querySelectorAll('[data-year-code]').forEach(b=>{
+      b.onclick = ()=>{
+        const code = b.dataset.yearCode;
+        const view = {mode:'year', code};
+        const rec = getRound(view);
+        if (rec && rec.finished) navigate({name:'result', ...view});
+        else if (rec) navigate({name:'exam', ...view});
+        else navigate({name:'setup', ...view});
+      };
+    });
+  }
+
+  /* ============================================================
+   *  [7-B] 회차 시작 전 모드 설정
+   * ============================================================ */
+  function renderSetup(input){
+    const view = pureView(input);
+    if (!view){ navigate({name:'home'}); return; }
+    if (getRound(view)) { navigate({name:'exam', ...view}); return; }
+
+    const ids = buildExam(view);
+    if (!ids || ids.length === 0){
+      alert('해당 회차의 문제 데이터를 찾을 수 없습니다.');
+      navigate(viewBack(view));
+      return;
+    }
+
+    const mins = Math.round(EXAM_SPEC.ROUND_DURATION_SEC/60);
+    $app.innerHTML = `
+      <section class="fade-in">
+        <button id="su-back" class="text-sm text-brand-600 mb-3">← 뒤로</button>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="text-xs text-slate-500">${viewLabel(view)} · ${ids.length}문항</div>
+          <h2 class="text-xl font-bold text-slate-900 mt-1">응시 모드 선택</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            모드는 <b class="text-rose-600">응시 시작 후 변경할 수 없습니다.</b>
+          </p>
+
+          <div class="mt-4 space-y-3">
+            <label class="block cursor-pointer">
+              <input type="radio" name="mode" value="normal" class="hidden peer" checked>
+              <div class="rounded-xl border-2 border-slate-200 peer-checked:border-brand-500 peer-checked:bg-brand-50 p-4 transition">
+                <div class="flex items-center justify-between">
+                  <div class="font-bold text-slate-900">일반 모드</div>
+                  <span class="text-[10px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full font-bold">기본</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">전체 ${mins}분만 측정. 문항당 시간 제한 없음 · 자유 이동.</p>
+              </div>
+            </label>
+
+            <label class="block cursor-pointer">
+              <input type="radio" name="mode" value="countdown" class="hidden peer">
+              <div class="rounded-xl border-2 border-slate-200 peer-checked:border-rose-500 peer-checked:bg-rose-50 p-4 transition">
+                <div class="flex items-center justify-between">
+                  <div class="font-bold text-slate-900">🔥 초읽기 모드</div>
+                  <span class="text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-bold">긴장감 ↑</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">
+                  문항당 <b>${EXAM_SPEC.QSEC}초</b> 배당 · 마지막 N초부터 카운트다운 + 화면 펄스 + 진동 ·
+                  <b class="text-rose-700">${EXAM_SPEC.QSEC}초 초과 시 자동 다음 문항</b>.
+                </p>
+
+                <div id="cd-options" class="mt-3 grid grid-cols-5 gap-2">
+                  ${EXAM_SPEC.COUNTDOWN_OPTIONS.map((v,i)=>`
+                    <label class="block cursor-pointer">
+                      <input type="radio" name="cd" value="${v}" class="hidden peer" ${i===0?'checked':''}>
+                      <div class="rounded-lg border border-slate-200 peer-checked:border-rose-500 peer-checked:bg-rose-100 peer-checked:text-rose-700 text-center py-2 text-sm font-bold text-slate-600">
+                        ${v}초
+                      </div>
+                    </label>`).join('')}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">
+                  예) <b>10초</b> 선택 → 문항 시작 후 ${EXAM_SPEC.QSEC-10}초까지는 평소처럼, <b>마지막 10초부터 카운트다운</b>.
+                </p>
+              </div>
+            </label>
+          </div>
+
+          <button id="su-start" class="mt-5 w-full py-3.5 rounded-xl bg-brand-600 text-white font-bold text-lg shadow hover:bg-brand-700">
+            ▶ 응시 시작
+          </button>
+          <p class="text-[11px] text-slate-400 mt-2 text-center">시작과 동시에 ${mins}분 타이머가 동작합니다.</p>
+        </div>
+      </section>
+    `;
+
+    document.getElementById('su-back').onclick = ()=>navigate(viewBack(view));
+    document.getElementById('su-start').onclick = ()=>{
+      const mode = document.querySelector('input[name="mode"]:checked').value;
+      const cd   = document.querySelector('input[name="cd"]:checked')?.value;
+      const threshold = (mode==='countdown') ? Number(cd) : null;
+
+      state.rounds[viewKey(view)] = {
+        view,
+        ids,
+        answers: {},
+        flags: {},
+        cursor: 0,
+        startedAt: Date.now(),
+        durationSec: EXAM_SPEC.ROUND_DURATION_SEC,
+        countdownThreshold: threshold,
+        finished: false
+      };
+      saveState();
+      navigate({name:'exam', ...view});
+    };
+  }
+
+  /* ============================================================
+   *  [8] CBT 시험 화면
+   * ============================================================ */
+  let questionEnteredAt = 0;
+  let lastVibrateSec = -1;
+
+  function deactivateCountdown(){
+    document.body.classList.remove('countdown-active','countdown-critical');
+    const ov = document.getElementById('countdown-overlay');
+    if (ov) ov.classList.remove('active');
+    lastVibrateSec = -1;
+  }
+
+  function renderExam(input){
+    const view = pureView(input);
+    if (!view){ navigate({name:'home'}); return; }
+    const rec = getRound(view);
+    if (!rec){ navigate({name:'setup', ...view}); return; }
+
+    const TOTAL = rec.ids.length;
+    const LAST = TOTAL - 1;
+
+    const elapsedTotal = Math.floor((Date.now() - rec.startedAt)/1000);
+    if (rec.durationSec - elapsedTotal <= 0){
+      finishExam(view, true);
+      return;
+    }
+
+    const isCountdown = rec.countdownThreshold != null;
+    const QSEC = EXAM_SPEC.QSEC;
+    const TH   = rec.countdownThreshold || 0;
+
+    function enterQuestion(){
+      questionEnteredAt = Date.now();
+      lastVibrateSec = -1;
+      deactivateCountdown();
+    }
+
+    function renderInner(){
+      const qid = rec.ids[rec.cursor];
+      const q = findQ(qid);
+      if (!q){
+        $app.innerHTML = `<div class="p-6 text-rose-600">문항 데이터를 찾을 수 없습니다. (id=${qid})</div>`;
+        return;
+      }
+      const picked = rec.answers[qid];
+      const flagged = !!rec.flags[qid];
+      const answeredCount = Object.values(rec.answers).filter(v=>v!=null).length;
+      const totalLeft = rec.durationSec - Math.floor((Date.now() - rec.startedAt)/1000);
+      const optionsCount = q.options.length;
+
+      $app.innerHTML = `
+        <section class="fade-in">
+          <div class="flex items-center justify-between mb-3 gap-2">
+            <button id="exam-back" class="text-sm text-slate-500 truncate">← 일시 저장 후 나가기</button>
+            <div class="flex items-center gap-2">
+              ${ isCountdown ? `<div id="q-timer" class="q-timer px-2.5 py-1.5 rounded-lg font-bold text-sm">⏳ ${QSEC}s</div>` : `` }
+              <div id="timer" class="timer-pill px-3 py-1.5 rounded-lg font-bold text-sm">⏱ ${fmtTime(totalLeft)}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>
+              <b class="text-brand-700">${viewLabel(view)}</b> · ${rec.cursor+1} / ${TOTAL}
+              · <span class="text-slate-400">${subjectShort[q.subject] || '-'}</span>
+              ${ isCountdown ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">🔥 ${TH}s 초읽기</span>` : '' }
+            </span>
+            <span>응답 ${answeredCount}/${TOTAL}</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full progress-track overflow-hidden mb-4">
+            <div class="h-full progress-bar" style="width:${((rec.cursor+1)/TOTAL)*100}%"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
+                <span class="text-brand-600 font-extrabold">Q${rec.cursor+1}.</span>
+                ${escapeHtml(q.question)}
+              </h3>
+              <button id="flag-btn" class="flex-shrink-0 text-xs px-2 py-1 rounded-lg border ${flagged?'bg-amber-500 text-white border-amber-500':'bg-white text-amber-700 border-amber-300'} font-semibold">
+                ${flagged?'🚩 책갈피':'⚐ 책갈피'}
+              </button>
+            </div>
+
+            <div class="space-y-2.5 mt-4">
+              ${q.options.map((opt,i)=>{
+                const n = i+1;
+                const id = `opt-${qid}-${n}`;
+                const ck = picked===n ? 'checked':'';
+                return `
+                  <input class="opt-input hidden" type="radio" name="opt-${qid}" id="${id}" value="${n}" ${ck}>
+                  <label for="${id}" class="opt-label flex items-start gap-3 rounded-xl p-3 cursor-pointer bg-white">
+                    <span class="opt-num flex-shrink-0 w-7 h-7 rounded-full border border-slate-300 text-slate-600 grid place-items-center text-sm font-bold">${n}</span>
+                    <span class="text-sm sm:text-base text-slate-800 leading-relaxed pt-0.5">${escapeHtml(opt)}</span>
+                  </label>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <button id="prev-btn" class="py-3 rounded-xl bg-slate-100 text-slate-700 font-bold disabled:opacity-40" ${rec.cursor===0?'disabled':''}>← 이전</button>
+            <button id="clear-btn" class="py-3 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold">답안 지우기</button>
+            <button id="next-btn" class="py-3 rounded-xl bg-brand-600 text-white font-bold ${rec.cursor===LAST?'!bg-rose-600':''}">${rec.cursor===LAST?'시험 종료':'다음 →'}</button>
+          </div>
+
+          <div class="mt-5 bg-white rounded-2xl border border-slate-200 p-3">
+            <div class="text-[11px] text-slate-500 mb-2 px-1 flex items-center gap-3 flex-wrap">
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200"></span>미응시</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-blue-200"></span>응시</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-200"></span>책갈피</span>
+              <span class="ml-auto text-slate-400">이전 문항 자유 이동 가능</span>
+            </div>
+            <div class="grid grid-cols-10 gap-1.5" id="nav-grid">
+              ${rec.ids.map((id,idx)=>{
+                const ans = rec.answers[id]!=null;
+                const fg  = !!rec.flags[id];
+                const cls = fg ? 'nav-flagged' : (ans ? 'nav-answered' : 'nav-blank');
+                const cur = idx===rec.cursor ? 'nav-current' : '';
+                return `<button class="nav-cell ${cls} ${cur}" data-jump="${idx}">${idx+1}</button>`;
+              }).join('')}
+            </div>
+            <button id="submit-btn" class="mt-3 w-full py-3 rounded-xl bg-rose-600 text-white font-bold hover:bg-rose-700">⏹ 시험 종료 및 채점</button>
+          </div>
+        </section>
+      `;
+
+      $app.querySelectorAll(`input[name="opt-${qid}"]`).forEach(inp=>{
+        inp.addEventListener('change', e=>{
+          rec.answers[qid] = Number(e.target.value);
+          saveState();
+          const cell = document.querySelector(`[data-jump="${rec.cursor}"]`);
+          if (cell){ cell.classList.remove('nav-blank'); cell.classList.add(rec.flags[qid]?'nav-flagged':'nav-answered'); }
+        });
+      });
+      document.getElementById('flag-btn').onclick = ()=>{
+        rec.flags[qid] = !rec.flags[qid];
+        saveState(); enterQuestion(); renderInner();
+      };
+      document.getElementById('clear-btn').onclick = ()=>{
+        delete rec.answers[qid]; saveState();
+        renderInner();
+      };
+      document.getElementById('prev-btn').onclick = ()=>{
+        if (rec.cursor>0){ rec.cursor--; saveState(); enterQuestion(); renderInner(); }
+      };
+      document.getElementById('next-btn').onclick = ()=>{
+        if (rec.cursor < LAST){ rec.cursor++; saveState(); enterQuestion(); renderInner(); }
+        else { confirmSubmit(); }
+      };
+      document.getElementById('submit-btn').onclick = confirmSubmit;
+      document.getElementById('exam-back').onclick = ()=>{
+        saveState();
+        if (timerHandle) clearInterval(timerHandle);
+        deactivateCountdown();
+        navigate(viewBack(view));
+      };
+      $app.querySelectorAll('[data-jump]').forEach(b=>{
+        b.onclick = ()=>{ rec.cursor = Number(b.dataset.jump); saveState(); enterQuestion(); renderInner(); };
+      });
+
+      attachTimer();
+    }
+
+    function confirmSubmit(){
+      const unanswered = TOTAL - Object.values(rec.answers).filter(v=>v!=null).length;
+      const msg = unanswered>0
+        ? `미응시 ${unanswered}문항이 있습니다. 정말 종료할까요?`
+        : `시험을 종료하고 채점할까요?`;
+      if (confirm(msg)) { deactivateCountdown(); finishExam(view, false); }
+    }
+
+    function autoAdvance(){
+      if (rec.cursor >= LAST){
+        deactivateCountdown();
+        return;
+      }
+      rec.cursor++;
+      saveState();
+      enterQuestion();
+      renderInner();
+    }
+
+    function attachTimer(){
+      const elTimer  = document.getElementById('timer');
+      const elQTimer = document.getElementById('q-timer');
+      const ovNum    = document.getElementById('countdown-num');
+      const overlay  = document.getElementById('countdown-overlay');
+
+      const tick = ()=>{
+        const e = Math.floor((Date.now() - rec.startedAt)/1000);
+        const left = rec.durationSec - e;
+        if (left<=0){
+          clearInterval(timerHandle); timerHandle=null;
+          deactivateCountdown();
+          alert('⏰ 시험 시간이 종료되었습니다. 자동 채점합니다.');
+          finishExam(view, true);
+          return;
+        }
+        if (elTimer){
+          elTimer.textContent = `⏱ ${fmtTime(left)}`;
+          if (left <= 300) elTimer.classList.add('timer-warn');
+        }
+
+        const qElapsed = Math.floor((Date.now() - questionEnteredAt)/1000);
+        const qLeft = Math.max(0, QSEC - qElapsed);
+
+        if (isCountdown){
+          if (elQTimer){
+            if (rec.cursor >= LAST && qElapsed >= QSEC){
+              elQTimer.textContent = `⏳ --`;
+              elQTimer.classList.remove('qt-warn');
+            } else {
+              elQTimer.textContent = `⏳ ${qLeft}s`;
+              elQTimer.classList.toggle('qt-warn', qLeft <= TH);
+            }
+          }
+          if (qLeft <= TH && qLeft > 0){
+            document.body.classList.add('countdown-active');
+            if (qLeft <= 5) document.body.classList.add('countdown-critical');
+            else            document.body.classList.remove('countdown-critical');
+            if (overlay) overlay.classList.add('active');
+            if (ovNum)   ovNum.textContent = String(qLeft);
+
+            if (qLeft !== lastVibrateSec){
+              lastVibrateSec = qLeft;
+              try {
+                if (navigator.vibrate){
+                  navigator.vibrate(qLeft <= 5 ? [120,40,120] : 70);
+                }
+              } catch {}
+            }
+          } else {
+            deactivateCountdown();
+          }
+          if (qElapsed >= QSEC){
+            deactivateCountdown();
+            autoAdvance();
+            return;
+          }
+        }
+      };
+
+      if (timerHandle) clearInterval(timerHandle);
+      timerHandle = setInterval(tick, 1000);
+      tick();
+    }
+
+    enterQuestion();
+    renderInner();
+  }
+
+  /* ============================================================
+   *  [9] 채점 및 결과
+   * ============================================================ */
+  function finishExam(input, auto){
+    const view = pureView(input);
+    if (!view) { navigate({name:'home'}); return; }
+    const rec = getRound(view);
+    if (!rec || rec.finished) { navigate({name:'result', ...view}); return; }
+    let correct = 0;
+    const subjectCorrect = {1:0,2:0,3:0};
+    const subjectTotal   = {1:0,2:0,3:0};
+    rec.ids.forEach(id=>{
+      const q = findQ(id);
+      if (!q) return;
+      subjectTotal[q.subject] = (subjectTotal[q.subject]||0) + 1;
+      const picked = rec.answers[id];
+      if (picked === q.answer){
+        correct++;
+        subjectCorrect[q.subject] = (subjectCorrect[q.subject]||0) + 1;
+      } else if (picked != null){
+        toggleWrong(id, true);
+      }
+    });
+    const total = rec.ids.length;
+    rec.score = total ? Math.round(correct/total*100) : 0;
+    rec.passed = rec.score >= EXAM_SPEC.PASS_SCORE;
+    rec.correct = correct;
+    rec.subjectCorrect = subjectCorrect;
+    rec.subjectTotal = subjectTotal;
+    rec.finished = true;
+    rec.finishedAt = Date.now();
+    rec.autoSubmitted = !!auto;
+    saveState();
+    if (timerHandle){ clearInterval(timerHandle); timerHandle=null; }
+    deactivateCountdown();
+    navigate({name:'result', ...view});
+  }
+
+  function renderResult(input){
+    const view = pureView(input);
+    if (!view){ navigate({name:'home'}); return; }
+    const rec = getRound(view);
+    if (!rec || !rec.finished){ navigate({name:'exam', ...view}); return; }
+    const total = rec.ids.length;
+
+    $app.innerHTML = `
+      <section class="fade-in">
+        <button id="back-home-r" class="text-sm text-brand-600 mb-3">← 뒤로</button>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm text-center">
+          <div class="text-xs text-slate-500">${viewLabel(view)} 결과</div>
+          <div class="text-6xl font-extrabold mt-2 ${rec.passed?'text-emerald-600':'text-rose-600'}">${rec.score}<span class="text-2xl">점</span></div>
+          <div class="text-sm mt-1 font-semibold ${rec.passed?'text-emerald-700':'text-rose-700'}">
+            ${rec.passed?`🎉 합격 (${EXAM_SPEC.PASS_SCORE}점 이상)`:`아쉽습니다. ${EXAM_SPEC.PASS_SCORE}점 미만`}
+          </div>
+          <div class="mt-2 text-slate-600 text-sm">
+            정답 <b class="text-slate-900">${rec.correct}</b> / ${total}문항
+            ${rec.autoSubmitted ? '<span class="ml-2 text-[10px] text-amber-600">(시간초과 자동제출)</span>':''}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mt-4">
+          ${[1,2,3].map(s=>{
+            const c = rec.subjectCorrect[s]||0, t = rec.subjectTotal[s]||0;
+            const pct = t ? Math.round(c/t*100) : 0;
+            return `
+              <div class="bg-white rounded-xl border border-slate-200 p-3 text-center">
+                <div class="text-[11px] text-slate-500">${subjectShort[s]}</div>
+                <div class="text-xl font-extrabold text-slate-900 mt-1">${c}<span class="text-xs text-slate-400">/${t}</span></div>
+                <div class="mt-1.5 w-full h-1.5 rounded-full progress-track overflow-hidden">
+                  <div class="h-full progress-bar" style="width:${pct}%"></div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mt-4">
+          <button id="r-review"  class="py-3 rounded-xl bg-slate-800 text-white font-bold">전체 해설</button>
+          <button id="r-wrong"   class="py-3 rounded-xl bg-amber-500 text-white font-bold">오답만 보기</button>
+          <button id="r-retry"   class="py-3 rounded-xl bg-brand-600 text-white font-bold">다시 응시</button>
+        </div>
+
+        <div id="review-panel" class="mt-5"></div>
+      </section>
+    `;
+
+    document.getElementById('back-home-r').onclick = ()=>navigate(viewBack(view));
+    document.getElementById('r-retry').onclick = ()=>{
+      if (!confirm(`${viewLabel(view)}를 초기화하고 다시 응시할까요?`)) return;
+      delRound(view);
+      navigate({name:'exam', ...view});
+    };
+    document.getElementById('r-review').onclick = ()=>renderReviewPanel(view, 'all');
+    document.getElementById('r-wrong').onclick  = ()=>renderReviewPanel(view, 'wrong');
+  }
+
+  function renderReviewPanel(view, mode){
+    const rec = getRound(view);
+    const panel = document.getElementById('review-panel');
+    const items = rec.ids.map(id=>{
+      const q = findQ(id);
+      const picked = rec.answers[id];
+      const ok = q ? picked === q.answer : false;
+      return { q, picked, ok };
+    }).filter(x => x.q).filter(x => mode==='all' ? true : !x.ok);
+
+    panel.innerHTML = `
+      <div class="text-sm font-bold text-slate-700 mb-2">${mode==='all'?'전체 해설':'오답만'} (${items.length}문항)</div>
+      ${ items.length===0 ? `<div class="bg-white rounded-xl border border-slate-200 p-6 text-center text-slate-500">모두 정답입니다! 👏</div>` :
+      items.map((it)=>{
+        const q = it.q;
+        return `
+          <details class="bg-white rounded-xl border border-slate-200 p-4 mb-2">
+            <summary class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <span class="flex-shrink-0 text-[10px] font-bold ${it.ok?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'} px-1.5 py-0.5 rounded">${it.ok?'O':'X'}</span>
+                <span class="text-[11px] text-slate-500 flex-shrink-0">${subjectShort[q.subject]||'-'}</span>
+                <span class="text-sm text-slate-800 truncate">${escapeHtml(q.question)}</span>
+              </div>
+              <svg class="acc-arrow w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+            </summary>
+            <div class="mt-3 pt-3 border-t border-slate-100 space-y-2">
+              ${q.options.map((opt,i)=>{
+                const n=i+1;
+                let cls='border-slate-200';
+                if (n===q.answer) cls='border-emerald-400 bg-emerald-50';
+                else if (n===it.picked) cls='border-rose-400 bg-rose-50';
+                return `<div class="flex items-start gap-2 p-2 rounded border ${cls}">
+                  <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 grid place-items-center text-xs font-bold flex-shrink-0">${n}</span>
+                  <span class="text-sm">${escapeHtml(opt)}</span>
+                </div>`;
+              }).join('')}
+              <div class="text-sm bg-sky-50 border border-sky-200 rounded p-3 mt-2">
+                <b class="text-sky-700">정답.</b> ${q.answer}번
+                <span class="text-[11px] text-slate-500 ml-2">(${q.label} · Q${q.qNum})</span>
+              </div>
+              <button data-wq="${q.id}" class="text-xs text-amber-700 font-semibold hover:underline">
+                ${state.wrongIds.includes(q.id)?'★ 오답노트에서 제거':'☆ 오답노트에 추가'}
+              </button>
+            </div>
+          </details>`;
+      }).join('')}
+    `;
+    panel.querySelectorAll('[data-wq]').forEach(b=>{
+      b.onclick = ()=>{ toggleWrong(b.dataset.wq); renderReviewPanel(view, mode); updateWrongBadge(); };
+    });
+  }
+
+  /* ============================================================
+   *  [10] 핵심 정리
+   * ============================================================ */
+  function renderNotesList(){
+    $app.innerHTML = `
+      <section class="fade-in">
+        <button id="n-back" class="text-sm text-brand-600 mb-3">← 메인 메뉴</button>
+        <h2 class="text-xl font-bold mb-1">📚 과목별 핵심 정리</h2>
+        <p class="text-sm text-slate-500 mb-5">시험 직전 빠르게 훑어보는 압축 노트. 빈출 개념과 암기 포인트 위주.</p>
+
+        <div class="space-y-3">
+          ${Object.entries(STUDY_NOTES).map(([key, n])=>`
+            <button data-note="${key}" class="hover-card w-full text-left rounded-2xl p-5 text-white shadow bg-gradient-to-br ${n.color}">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] opacity-80">${key<='3'?'1차 필기':'참고'}</div>
+                  <div class="text-lg font-bold mt-0.5">${n.title}</div>
+                  <div class="text-xs opacity-85 mt-1">${n.topics.length}개 핵심 토픽</div>
+                </div>
+                <div class="text-2xl">→</div>
+              </div>
+            </button>`).join('')}
+        </div>
+      </section>
+    `;
+    document.getElementById('n-back').onclick = ()=>navigate({name:'home'});
+    $app.querySelectorAll('[data-note]').forEach(b=>{
+      b.onclick = ()=>navigate({name:'note', subject:b.dataset.note});
+    });
+  }
+
+  function renderNoteDetail(key){
+    const n = STUDY_NOTES[key];
+    if (!n){ navigate({name:'notes'}); return; }
+    $app.innerHTML = `
+      <section class="fade-in">
+        <button id="nd-back" class="text-sm text-brand-600 mb-3">← 핵심정리 목록</button>
+        <div class="rounded-2xl p-5 text-white bg-gradient-to-br ${n.color} mb-4 shadow">
+          <div class="text-[11px] opacity-80">학습노트</div>
+          <h2 class="text-xl font-bold">${n.title}</h2>
+        </div>
+
+        <div class="space-y-2">
+          ${n.topics.map((t,i)=>`
+            <details class="bg-white rounded-xl border border-slate-200 p-4" ${i===0?'open':''}>
+              <summary class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded bg-brand-100 text-brand-700 grid place-items-center text-xs font-bold">${i+1}</span>
+                  <span class="font-bold text-slate-800">${t.h}</span>
+                </div>
+                <svg class="acc-arrow w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+              </summary>
+              <div class="mt-3 pt-3 border-t border-slate-100 text-sm text-slate-700 leading-relaxed space-y-2">
+                ${t.body}
+              </div>
+            </details>`).join('')}
+        </div>
+      </section>
+    `;
+    document.getElementById('nd-back').onclick = ()=>navigate({name:'notes'});
+  }
+
+  /* ============================================================
+   *  [11] 오답 노트
+   * ============================================================ */
+  function renderWrongNote(){
+    const items = state.wrongIds.map(id=>findQ(id)).filter(Boolean);
+    $app.innerHTML = `
+      <section class="fade-in">
+        <button id="w-back" class="text-sm text-brand-600 mb-3">← 메인 메뉴</button>
+        <h2 class="text-xl font-bold mb-1">⭐ 오답 노트</h2>
+        <p class="text-sm text-slate-500 mb-4">등록된 ${items.length}개 문제를 복습하세요.</p>
+
+        ${items.length===0 ? `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
+            아직 등록된 오답이 없습니다.
+          </div>` : `
+          <div class="space-y-2">
+            ${items.map(q=>`
+              <details class="bg-white rounded-xl border border-slate-200 p-4">
+                <summary class="flex items-center justify-between gap-2">
+                  <div class="flex-1 min-w-0">
+                    <div class="text-[11px] font-bold text-brand-700">${subjectShort[q.subject]||'-'} · #${q.id}</div>
+                    <div class="text-sm font-semibold text-slate-900 mt-0.5 truncate">${escapeHtml(q.question)}</div>
+                  </div>
+                  <button data-rm="${q.id}" class="flex-shrink-0 text-xs text-rose-600 hover:underline">제거</button>
+                </summary>
+                <div class="mt-3 pt-3 border-t border-slate-100 space-y-2">
+                  ${q.options.map((opt,i)=>{
+                    const n=i+1;
+                    const cls = n===q.answer ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200';
+                    return `<div class="flex items-start gap-2 p-2 rounded border ${cls}">
+                      <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 grid place-items-center text-xs font-bold">${n}</span>
+                      <span class="text-sm">${escapeHtml(opt)}</span>
+                    </div>`;
+                  }).join('')}
+                  <div class="text-sm bg-sky-50 border border-sky-200 rounded p-3">
+                    <b class="text-sky-700">정답.</b> ${q.answer}번
+                    <span class="text-[11px] text-slate-500 ml-2">(${q.label} · Q${q.qNum})</span>
+                  </div>
+                </div>
+              </details>`).join('')}
+          </div>`}
+      </section>
+    `;
+    document.getElementById('w-back').onclick = ()=>navigate({name:'home'});
+    $app.querySelectorAll('[data-rm]').forEach(b=>{
+      b.onclick = (e)=>{
+        e.preventDefault(); e.stopPropagation();
+        toggleWrong(b.dataset.rm, false);
+        renderWrongNote(); updateWrongBadge();
+      };
+    });
+  }
+
+  /* ============================================================
+   *  [12] 글로벌 이벤트
+   * ============================================================ */
+  document.getElementById('btn-home').onclick  = ()=>navigate({name:'home'});
+  document.getElementById('btn-notes').onclick = ()=>navigate({name:'notes'});
+  document.getElementById('btn-wrong').onclick = ()=>navigate({name:'wrong'});
+  document.getElementById('btn-reset').onclick = ()=>{
+    if (!confirm('모든 응시 기록과 오답노트를 초기화할까요?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = loadState();
+    deactivateCountdown();
+    navigate({name:'home'});
+  };
+
+  window.addEventListener('beforeunload', ()=>{ saveState(); });
+
+  /* ============================================================
+   *  [13] 초기 렌더
+   * ============================================================ */
+  navigate({name:'home'});
+  </script>
+</body>
+</html>

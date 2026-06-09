@@ -1,0 +1,19 @@
+# 저작권 보호: 원본 PDF는 커밋하지 않음
+기출문제/
+주택관리사(보) 자격시험문제/
+
+# 파이프라인 중간 산출물
+data/out/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
